@@ -50,6 +50,8 @@ Top-level constraints:
   Defaults to true.
 - `policy.activation_hint` is an optional cue for choosing a skill when the catalog
   omits descriptions. Give a specific use case and, if helpful, an exclusion.
-  Codex collapses whitespace and ignores empty hints or hints over 120 characters.
+  Codex collapses whitespace, then ignores empty hints or hints over 400 UTF-8 bytes.
   A hint is shown only on an eligible skill's own row and only if it fits in full.
+  In grouped catalogs the 400-byte row also includes the name, location and separators,
+  so leave room for them.
   It never enables implicit invocation or replaces the full `SKILL.md` description.

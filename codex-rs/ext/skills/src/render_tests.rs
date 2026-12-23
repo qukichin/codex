@@ -363,7 +363,8 @@ fn compact_hints_preserve_visibility_and_full_description_selection() {
 #[test]
 fn hints_fit_whole_or_leave_all_names_and_locators_intact() {
     let mut review = entry("review", "Review.", None);
-    review.activation_hint = Some("检查链接。跳过语法检查。".into());
+    let hint = format!("{}.", "文".repeat(133));
+    review.activation_hint = Some(hint.clone());
     let other = entry("other", "Other.", None);
     let policy = SkillCatalogRenderPolicy::CORE_COMPATIBLE.with_omitted_descriptions(true);
     for unit in [
@@ -374,6 +375,7 @@ fn hints_fit_whole_or_leave_all_names_and_locators_intact() {
             SkillLine::new(&review, policy),
             SkillLine::new(&other, policy),
         ];
+        assert!(lines[0].render_full().contains(&hint));
         let full = lines.iter().map(|line| line.full_cost(unit)).sum::<usize>();
         for limit in [full - 1, full] {
             let budget = unit.with_limit(limit);

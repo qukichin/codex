@@ -8,7 +8,7 @@ use crate::SkillInterfaceFile;
 use crate::SkillPolicy;
 use crate::SkillToolDependency;
 
-const MAX_ACTIVATION_HINT_LEN: usize = 120;
+const MAX_ACTIVATION_HINT_BYTES: usize = 400;
 const MAX_DEPENDENCY_TYPE_LEN: usize = 64;
 const MAX_DEPENDENCY_TRANSPORT_LEN: usize = 64;
 const MAX_DEPENDENCY_VALUE_LEN: usize = 1024;
@@ -66,11 +66,17 @@ pub(crate) fn deserialize_activation_hint<'de, D: serde::Deserializer<'de>>(
 ) -> Result<Option<String>, D::Error> {
     let value = serde_yaml::Value::deserialize(deserializer)?;
     Ok(match value {
-        serde_yaml::Value::String(text) => resolve_str(
-            Some(text),
-            MAX_ACTIVATION_HINT_LEN,
-            "policy.activation_hint",
-        ),
+        serde_yaml::Value::String(text) => {
+            let hint = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            if hint.len() > MAX_ACTIVATION_HINT_BYTES {
+                tracing::warn!(
+                    "ignoring policy.activation_hint: exceeds {MAX_ACTIVATION_HINT_BYTES} UTF-8 bytes"
+                );
+                None
+            } else {
+                (!hint.is_empty()).then_some(hint)
+            }
+        }
         serde_yaml::Value::Null => None,
         _ => {
             tracing::warn!("ignoring policy.activation_hint: expected a string");

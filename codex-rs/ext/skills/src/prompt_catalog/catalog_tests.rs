@@ -295,6 +295,26 @@ fn grouped_catalog_keeps_standalone_hints_whole_and_plugin_rows_unchanged() {
 }
 
 #[test]
+fn grouped_hint_shares_the_row_limit_with_the_name_and_locator() {
+    let mut entry = Entry {
+        name: "review".into(),
+        routes: [("r0/review/SKILL.md".into(), BTreeSet::new())].into(),
+        description: format!("{}.", "文".repeat(122)),
+        description_is_hint: true,
+        ..Default::default()
+    };
+    let render = |entry: &Entry| {
+        budget::Row::new(entry).line(SkillCatalogLayout::Descriptions, ENTRY_TOKENS)
+    };
+    let name_and_path = "- review [r0/review/SKILL.md]";
+    let full = format!("{name_and_path} - {}\n", entry.description);
+    assert_eq!(full.len(), 400);
+    assert_eq!(render(&entry), full);
+    entry.description.push('.');
+    assert_eq!(render(&entry), format!("{name_and_path}\n"));
+}
+
+#[test]
 fn tight_catalog_keeps_defaults_before_alphabetically_earlier_user_plugins() {
     let entries = super::entries_tests::prioritized_entries();
     for layout in [
