@@ -173,6 +173,7 @@ fn catalog_entry_from_skill(skill: &SkillMetadata, enabled: bool) -> SkillCatalo
         SkillResourceId::new(skill_path),
     )
     .with_short_description(skill.short_description.clone())
+    .with_activation_hint(skill.policy.as_ref())
     .with_plugin_id(skill.plugin_id.clone())
     .with_remote_plugin_id(skill.remote_plugin_id.clone())
     .with_display_path(display_path)

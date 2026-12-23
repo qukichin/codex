@@ -63,6 +63,13 @@ impl EnvironmentSkillMetadata {
 #[serde(rename_all = "camelCase")]
 pub struct SkillPolicy {
     pub allow_implicit_invocation: Option<bool>,
+    /// Optional selection guidance for catalogs that omit skill descriptions.
+    #[serde(
+        default,
+        deserialize_with = "crate::metadata::deserialize_activation_hint",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub activation_hint: Option<String>,
     pub products: Vec<Product>,
 }
 

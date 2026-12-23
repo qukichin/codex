@@ -140,7 +140,7 @@ async fn loads_system_skills_without_searching_assets() {
         skill.policy,
         Some(SkillPolicy {
             allow_implicit_invocation: Some(false),
-            products: Vec::new(),
+            ..Default::default()
         })
     );
 }
@@ -276,6 +276,7 @@ async fn loads_host_frontmatter_dependencies_and_policy() {
         callbackPort: 3118
 policy:
   allow_implicit_invocation: false
+  activation_hint: "Check links. Skip spelling."
   products: [codex, CHATGPT, atlas]
 "##,
     );
@@ -303,6 +304,7 @@ policy:
             }),
             policy: Some(SkillPolicy {
                 allow_implicit_invocation: Some(false),
+                activation_hint: Some("Check links. Skip spelling.".into()),
                 products: vec![Product::Codex, Product::Chatgpt, Product::Atlas],
             }),
             path_to_skills_md: PathUri::from_abs_path(&skill_path),

@@ -106,7 +106,7 @@ impl SkillCatalogRenderPolicy {
 
     pub(crate) fn description(self, entry: &SkillCatalogEntry) -> &str {
         if self.omit_descriptions {
-            return "";
+            return entry.activation_hint.as_deref().unwrap_or_default();
         }
         match self.style {
             SkillCatalogRenderStyle::CoreCompatible => entry.description.as_str(),
@@ -275,6 +275,7 @@ struct SkillLine<'a> {
     entry: &'a SkillCatalogEntry,
     name: &'a str,
     description: Cow<'a, str>,
+    description_is_hint: bool,
     locator: String,
     format: SkillLineFormat,
 }
@@ -315,6 +316,7 @@ impl<'a> SkillLine<'a> {
             entry,
             name: entry.prompt_name.as_deref().unwrap_or(&entry.name),
             description: truncate_catalog_skill_description(description),
+            description_is_hint: policy.omit_descriptions,
             locator,
             format,
         }
@@ -555,7 +557,12 @@ fn allocate_description_chars(
                 continue;
             }
 
-            let next_chars = char_allocations[index].saturating_add(1);
+            // A prefix can lose a trailing exclusion and change when the skill is selected.
+            let next_chars = if skill_lines[index].description_is_hint {
+                line.description_char_count
+            } else {
+                char_allocations[index].saturating_add(1)
+            };
             let next_cost = line.extra_costs[next_chars];
             let delta = next_cost.saturating_sub(current_extra_costs[index]);
             if delta <= remaining {

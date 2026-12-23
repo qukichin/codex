@@ -86,7 +86,8 @@ async fn v2_steps_refresh_metadata_and_preserve_separate_environments() -> TestR
                 dependencies: dependencies.clone(),
                 policy: Some(SkillPolicy {
                     allow_implicit_invocation: Some(false),
-                    products: vec![],
+                    activation_hint: Some("Build dashboards.".into()),
+                    ..Default::default()
                 }),
             });
     }
