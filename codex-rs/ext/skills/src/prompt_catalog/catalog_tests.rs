@@ -251,6 +251,50 @@ fn both_layouts_only_omit_descriptions_for_standalone_skills() {
 }
 
 #[test]
+fn grouped_catalog_keeps_standalone_hints_whole_and_plugin_rows_unchanged() {
+    let mut step = super::entries_tests::fixture(/*mask*/ 1);
+    let host = step.host_catalog.as_mut().unwrap();
+    for skill in &mut host.entries {
+        skill.activation_hint = Some(format!("Use {} for links. Skip grammar.", skill.name));
+    }
+    let entries = catalog_entries(
+        &super::entries_tests::notes_metadata(),
+        &step,
+        &BTreeMap::new(),
+        &CatalogAccess::default(),
+    );
+    for layout in [
+        SkillCatalogLayout::Descriptions,
+        SkillCatalogLayout::DescriptionsAndNames,
+    ] {
+        let render = |rows: &[Entry], cap| {
+            budget::render(
+                rows,
+                layout,
+                SkillMetadataBudget::Characters(cap),
+                /*include_usage*/ false,
+            )
+            .body
+            .unwrap()
+        };
+        let full = render(&entries, 8_000);
+        assert!(full.contains("Organize notes."));
+        assert!(!full.contains("Use notes:"));
+        let hint = " - Use search for links. Skip grammar.";
+        assert!(full.contains(hint));
+
+        // Isolate the standalone row so the plugin cannot free space by trimming its description.
+        let search = entries.iter().find(|entry| entry.name == "search").unwrap();
+        let rows = std::slice::from_ref(search);
+        let standalone = render(rows, 8_000);
+        let size = standalone.chars().count()
+            + SKILLS_INSTRUCTIONS_OPEN_TAG.len()
+            + SKILLS_INSTRUCTIONS_CLOSE_TAG.len();
+        assert_eq!(render(rows, size - 1), standalone.replace(hint, ""));
+    }
+}
+
+#[test]
 fn tight_catalog_keeps_defaults_before_alphabetically_earlier_user_plugins() {
     let entries = super::entries_tests::prioritized_entries();
     for layout in [

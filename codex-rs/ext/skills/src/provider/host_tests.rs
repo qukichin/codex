@@ -39,6 +39,12 @@ async fn host_catalog_entries_carry_their_render_metadata() -> Result<(), Box<dy
         &skill_path,
         "---\nname: demo\ndescription: Demo skill.\n---\n# Demo\n",
     )?;
+    let agents = root.join("demo/agents");
+    std::fs::create_dir(&agents)?;
+    std::fs::write(
+        agents.join("openai.yaml"),
+        "policy:\n  activation_hint: Check links. Skip spelling.\n",
+    )?;
     let root = AbsolutePathBuf::try_from(std::fs::canonicalize(root)?)?;
     let outcome = load_and_merge_host_skill_roots(
         vec![HostSkillRoot::plugin(
@@ -63,6 +69,10 @@ async fn host_catalog_entries_carry_their_render_metadata() -> Result<(), Box<dy
     let catalog = catalog_from_outcome(&outcome);
 
     assert_eq!(catalog.entries.len(), 1);
+    assert_eq!(
+        catalog.entries[0].activation_hint.as_deref(),
+        Some("Check links. Skip spelling.")
+    );
     assert_eq!(
         (
             catalog.entries[0].alias_root(),

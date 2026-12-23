@@ -309,6 +309,96 @@ fn description_selection_follows_render_policy() {
 }
 
 #[test]
+fn compact_hints_preserve_visibility_and_full_description_selection() {
+    let mut skill = entry("review", "Review the document.", Some("Review docs."));
+    skill.activation_hint = Some("Check links. Skip spelling.".into());
+    let mut explicit = skill.clone().hidden_from_prompt();
+    explicit.name = "explicit".into();
+    let mut disabled = skill.clone().disabled();
+    disabled.name = "disabled".into();
+    let catalog = SkillCatalog {
+        entries: vec![
+            skill,
+            explicit,
+            disabled,
+            entry("other", "Other details.", Some("Other.")),
+        ],
+        ..Default::default()
+    };
+    for (policy, description) in [
+        (
+            SkillCatalogRenderPolicy::CORE_COMPATIBLE,
+            "Review the document.",
+        ),
+        (
+            SkillCatalogRenderPolicy::EXTENSION_COMPATIBLE,
+            "Review docs.",
+        ),
+        (SkillCatalogRenderPolicy::DISCOVERY_V2, "Review docs."),
+    ] {
+        assert_eq!(policy.description(&catalog.entries[0]), description);
+        let compact = policy.with_omitted_descriptions(true);
+        let rendered = PreparedSkillCatalog::new(&catalog, compact)
+            .render(
+                SkillMetadataBudget::Characters(8_000),
+                /*include_skills_usage_instructions*/ false,
+            )
+            .unwrap();
+        assert_eq!(rendered.skill_lines.len(), 2);
+        assert!(
+            rendered
+                .skill_lines
+                .iter()
+                .any(|line| line.starts_with("- review: Check links. Skip spelling. (file: "))
+        );
+        assert!(
+            rendered
+                .skill_lines
+                .iter()
+                .any(|line| line.starts_with("- other: (file: "))
+        );
+    }
+}
+
+#[test]
+fn hints_fit_whole_or_leave_all_names_and_locators_intact() {
+    let mut review = entry("review", "Review.", None);
+    review.activation_hint = Some("检查链接。跳过语法检查。".into());
+    let other = entry("other", "Other.", None);
+    let policy = SkillCatalogRenderPolicy::CORE_COMPATIBLE.with_omitted_descriptions(true);
+    for unit in [
+        SkillMetadataBudget::Characters(0),
+        SkillMetadataBudget::Tokens(0),
+    ] {
+        let lines = [
+            SkillLine::new(&review, policy),
+            SkillLine::new(&other, policy),
+        ];
+        let full = lines.iter().map(|line| line.full_cost(unit)).sum::<usize>();
+        for limit in [full - 1, full] {
+            let budget = unit.with_limit(limit);
+            let allocations = allocate_skill_lines(&lines, budget);
+            let rendered = render_allocated_skill_lines(&lines, &allocations);
+            assert_eq!(
+                rendered.lines,
+                [
+                    if limit == full {
+                        lines[0].render_full()
+                    } else {
+                        lines[0].render_minimum()
+                    },
+                    lines[1].render_minimum(),
+                ]
+            );
+            assert_eq!(
+                rendered.truncated_description_count,
+                usize::from(limit < full)
+            );
+        }
+    }
+}
+
+#[test]
 fn catalog_budget_uses_context_percentage_or_character_fallback() {
     assert_eq!(
         skill_metadata_budget(Some(100_000), /*max_context_tokens*/ None),

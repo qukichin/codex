@@ -45,6 +45,7 @@ dependencies:
       command: deploy-mcp
 policy:
   allow_implicit_invocation: false
+  activation_hint: "Deploy a release."
   products: [codex, atlas]
 "#,
     )
@@ -75,6 +76,7 @@ policy:
             }),
             policy: Some(SkillPolicy {
                 allow_implicit_invocation: Some(false),
+                activation_hint: Some("Deploy a release.".into()),
                 products: vec![Product::Codex, Product::Atlas],
             }),
         }]

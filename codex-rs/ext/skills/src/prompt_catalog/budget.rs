@@ -251,7 +251,10 @@ impl<'a> Row<'a> {
         };
         let space = allowed.min(remaining.saturating_sub(3));
         let clipped = space < desc.len();
-        let end = if clipped {
+        // Keep selection hints whole so a trailing exclusion is never lost.
+        let end = if clipped && self.entry.description_is_hint {
+            0
+        } else if clipped {
             desc.floor_char_boundary(space.saturating_sub(ELLIPSIS.len()))
         } else {
             desc.len()

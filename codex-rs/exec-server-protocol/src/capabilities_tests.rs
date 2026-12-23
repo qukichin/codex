@@ -50,6 +50,7 @@ fn discovery_contract_round_trips_json() -> Result<(), Box<dyn std::error::Error
         }),
         policy: Some(codex_skills::SkillPolicy {
             allow_implicit_invocation: Some(false),
+            activation_hint: Some("Check Markdown links.".into()),
             products: vec![],
         }),
     };
@@ -86,16 +87,29 @@ fn discovery_contract_round_trips_json() -> Result<(), Box<dyn std::error::Error
     );
     assert_eq!(wire["plugins"][0]["skills"][0].get("discoveryRoot"), None);
     assert_eq!(
+        wire["skills"][0]["policy"]["activationHint"],
+        "Check Markdown links."
+    );
+    assert_eq!(
         serde_json::from_value::<DiscoverV2CapabilitiesResponse>(wire.clone())?,
         response
     );
-    // Older executors omit the root metadata.
+    // Older executors omit the root metadata and the selection hint.
+    wire["skills"][0]["policy"]
+        .as_object_mut()
+        .unwrap()
+        .remove("activationHint");
     wire["skills"][0]
         .as_object_mut()
         .expect("skill object")
         .remove("discoveryRoot");
     let mut legacy_response = response;
     legacy_response.skills[0].discovery_root = None;
+    legacy_response.skills[0]
+        .policy
+        .as_mut()
+        .unwrap()
+        .activation_hint = None;
     assert_eq!(
         serde_json::from_value::<DiscoverV2CapabilitiesResponse>(wire)?,
         legacy_response

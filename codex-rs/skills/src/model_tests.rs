@@ -20,6 +20,7 @@ fn policy_restricts_implicit_invocation_and_products() {
     let policy = SkillPolicy {
         allow_implicit_invocation: Some(false),
         products: vec![Product::Codex],
+        ..Default::default()
     };
     let skill = EnvironmentSkillMetadata {
         path_to_skills_md: PathUri::parse("file:///skills/demo/SKILL.md").expect("valid skill URI"),

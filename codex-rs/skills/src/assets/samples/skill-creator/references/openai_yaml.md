@@ -23,6 +23,7 @@ dependencies:
 
 policy:
   allow_implicit_invocation: true
+  activation_hint: "Check Markdown links and references. Skip grammar-only reviews."
 ```
 
 ## Field descriptions and constraints
@@ -47,3 +48,8 @@ Top-level constraints:
 - `policy.allow_implicit_invocation`: When false, the skill is not injected into
   the model context by default, but can still be invoked explicitly via `$skill`.
   Defaults to true.
+- `policy.activation_hint` is an optional cue for choosing a skill when the catalog
+  omits descriptions. Give a specific use case and, if helpful, an exclusion.
+  Codex collapses whitespace and ignores empty hints or hints over 120 characters.
+  A hint is shown only on an eligible skill's own row and only if it fits in full.
+  It never enables implicit invocation or replaces the full `SKILL.md` description.

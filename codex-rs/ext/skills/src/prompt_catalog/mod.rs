@@ -157,10 +157,11 @@ fn catalog_entries(
             name: primary.name.clone(),
             ambiguous_name: access.omit_package_paths && name_counts[primary.name.as_str()] > 1,
             description: if step.config.omit_descriptions {
-                String::new()
+                primary.activation_hint.clone().unwrap_or_default()
             } else {
                 single_line(&primary.description)
             },
+            description_is_hint: step.config.omit_descriptions,
             ..Default::default()
         };
         entry.add_location(
@@ -193,6 +194,7 @@ struct Entry {
     name: String,
     ambiguous_name: bool,
     description: String,
+    description_is_hint: bool,
     // Keep membership by source even when skills.list makes its label redundant.
     routes: BTreeMap<String, BTreeSet<String>>,
     omitted_children: usize,

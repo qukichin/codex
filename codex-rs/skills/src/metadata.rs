@@ -8,6 +8,7 @@ use crate::SkillInterfaceFile;
 use crate::SkillPolicy;
 use crate::SkillToolDependency;
 
+const MAX_ACTIVATION_HINT_LEN: usize = 120;
 const MAX_DEPENDENCY_TYPE_LEN: usize = 64;
 const MAX_DEPENDENCY_TRANSPORT_LEN: usize = 64;
 const MAX_DEPENDENCY_VALUE_LEN: usize = 1024;
@@ -53,8 +54,29 @@ struct Dependencies {
 struct Policy {
     #[serde(default)]
     allow_implicit_invocation: Option<bool>,
+    #[serde(default, deserialize_with = "deserialize_activation_hint")]
+    activation_hint: Option<String>,
     #[serde(default)]
     products: Vec<Product>,
+}
+
+// A malformed optional hint must not discard an explicit-only or product restriction.
+pub(crate) fn deserialize_activation_hint<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let value = serde_yaml::Value::deserialize(deserializer)?;
+    Ok(match value {
+        serde_yaml::Value::String(text) => resolve_str(
+            Some(text),
+            MAX_ACTIVATION_HINT_LEN,
+            "policy.activation_hint",
+        ),
+        serde_yaml::Value::Null => None,
+        _ => {
+            tracing::warn!("ignoring policy.activation_hint: expected a string");
+            None
+        }
+    })
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -93,6 +115,7 @@ fn resolve_dependencies(dependencies: Option<Dependencies>) -> Option<SkillDepen
 fn resolve_policy(policy: Option<Policy>) -> Option<SkillPolicy> {
     policy.map(|policy| SkillPolicy {
         allow_implicit_invocation: policy.allow_implicit_invocation,
+        activation_hint: policy.activation_hint,
         products: policy.products,
     })
 }
@@ -162,3 +185,7 @@ fn resolve_required_str(
     };
     resolve_str(Some(value), max_len, field)
 }
+
+#[cfg(test)]
+#[path = "metadata_tests.rs"]
+mod tests;

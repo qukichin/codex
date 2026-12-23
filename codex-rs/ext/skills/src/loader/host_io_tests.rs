@@ -90,7 +90,7 @@ async fn host_loading_reuses_walk_inventory_for_symlinked_skill_pack() {
                 dependencies: None,
                 policy: Some(SkillPolicy {
                     allow_implicit_invocation: Some(false),
-                    products: Vec::new(),
+                    ..Default::default()
                 }),
                 path_to_skills_md: PathUri::from_abs_path(&first_skill_path),
                 scope: SkillScope::User,

@@ -3,6 +3,7 @@
 use codex_extension_api::SelectedPluginSnapshot;
 use codex_protocol::protocol::SkillScope;
 use codex_skills::SkillDependencies;
+use codex_skills::SkillPolicy;
 use codex_utils_path_uri::PathUri;
 use std::sync::Arc;
 
@@ -196,6 +197,7 @@ pub struct SkillCatalogEntry {
     pub(crate) prompt_name: Option<String>,
     pub description: String,
     pub short_description: Option<String>,
+    pub(crate) activation_hint: Option<String>,
     pub main_prompt: SkillResourceId,
     pub display_path: Option<String>,
     pub canonical_skill_id: Option<String>,
@@ -233,6 +235,7 @@ impl SkillCatalogEntry {
             prompt_name: None,
             description: description.into(),
             short_description: None,
+            activation_hint: None,
             main_prompt,
             display_path: None,
             canonical_skill_id: None,
@@ -264,6 +267,11 @@ impl SkillCatalogEntry {
 
     pub fn with_short_description(mut self, short_description: Option<String>) -> Self {
         self.short_description = short_description;
+        self
+    }
+
+    pub(crate) fn with_activation_hint(mut self, policy: Option<&SkillPolicy>) -> Self {
+        self.activation_hint = policy.and_then(|policy| policy.activation_hint.clone());
         self
     }
 
